@@ -101,6 +101,7 @@ src/
   lib/scheduler.js  Scheduling engine: priority score, free-slot search, task splitting
   hooks/            Data hooks (tasks, categories, settings), notifications
   api/client.js     Supabase client
+  api/demo.js       Demo mode: runs fully in the browser, no server needed
 supabase/
   migrations/       Database schema and Row Level Security policies
   functions/        ai-estimate: server-side AI time estimation
@@ -114,8 +115,17 @@ Eight tables (`tasks`, `categories`, `user_settings`, `todos`, `task_invites`, `
 
 ## Running locally
 
+### Quick start: demo mode (no setup)
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Without a `.env` file, Loozit runs in **demo mode**: no server and no API keys, and all data is stored in your browser (localStorage). It's meant for trying the app, not for real use.
+
 <details>
-<summary>Setup instructions</summary>
+<summary>Full setup with Supabase and AI</summary>
 
 **Requirements:** Node.js 18+, a Supabase project, and a Google AI Studio API key.
 
@@ -130,12 +140,7 @@ Eight tables (`tasks`, `categories`, `user_settings`, `todos`, `task_invites`, `
    supabase functions deploy ai-estimate
    ```
    Optional secrets: `GEMINI_MODEL` (default `gemini-3.1-flash-lite`), `DAILY_LIMIT` (default 20 estimates per user per day).
-5. **Run.**
-   ```bash
-   npm install
-   npm run dev
-   ```
-   The app opens at `http://localhost:5173`.
+5. **Run** with `npm install` and `npm run dev`.
 
 </details>
 
@@ -143,7 +148,7 @@ Eight tables (`tasks`, `categories`, `user_settings`, `todos`, `task_invites`, `
 
 ## Roadmap
 
-- A public demo mode with sample data
+- A hosted public demo
 - Deployment for real users
 
 ---
