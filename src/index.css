@@ -1,0 +1,115 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 35 40% 96%;
+    --foreground: 25 35% 18%;
+    --card: 35 30% 92%;
+    --card-foreground: 25 35% 18%;
+    --popover: 35 30% 92%;
+    --popover-foreground: 25 35% 18%;
+    --primary: 254 55% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 35 25% 86%;
+    --secondary-foreground: 25 35% 28%;
+    --muted: 35 20% 88%;
+    --muted-foreground: 25 20% 48%;
+    --accent: 35 25% 83%;
+    --accent-foreground: 280 35% 45%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 35 20% 80%;
+    --input: 35 20% 84%;
+    --ring: 254 55% 58%;
+    --chart-1: 280 35% 55%;
+    --chart-2: 25 60% 45%;
+    --chart-3: 160 40% 40%;
+    --chart-4: 43 74% 55%;
+    --chart-5: 340 50% 55%;
+    --radius: 0.75rem;
+    --font-heading: 'Heebo', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Heebo', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Heebo', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sidebar-background: 35 30% 92%;
+    --sidebar-foreground: 25 35% 28%;
+    --sidebar-primary: 280 35% 55%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 35 25% 86%;
+    --sidebar-accent-foreground: 25 35% 28%;
+    --sidebar-border: 35 20% 80%;
+    --sidebar-ring: 280 35% 55%;
+  }
+
+  .dark {
+    --background: 35 40% 96%;
+    --foreground: 25 35% 18%;
+    --card: 35 30% 92%;
+    --card-foreground: 25 35% 18%;
+    --popover: 35 30% 92%;
+    --popover-foreground: 25 35% 18%;
+    --primary: 254 55% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 35 25% 86%;
+    --secondary-foreground: 25 35% 28%;
+    --muted: 35 20% 88%;
+    --muted-foreground: 25 20% 48%;
+    --accent: 35 25% 83%;
+    --accent-foreground: 280 35% 45%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 35 20% 80%;
+    --input: 35 20% 84%;
+    --ring: 254 55% 58%;
+    --chart-1: 280 35% 55%;
+    --chart-2: 25 60% 45%;
+    --chart-3: 160 40% 40%;
+    --chart-4: 43 74% 55%;
+    --chart-5: 340 50% 55%;
+    --sidebar-background: 35 30% 92%;
+    --sidebar-foreground: 25 35% 28%;
+    --sidebar-primary: 280 35% 55%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 35 25% 86%;
+    --sidebar-accent-foreground: 25 35% 28%;
+    --sidebar-border: 35 20% 80%;
+    --sidebar-ring: 280 35% 55%;
+  }
+}
+
+
+
+@keyframes slide-in-left {
+  from { opacity: 0.4; transform: translateX(-32px); }
+  to   { opacity: 1;   transform: translateX(0); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0.4; transform: translateX(32px); }
+  to   { opacity: 1;   transform: translateX(0); }
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  input, select, textarea, button {
+    min-width: 0;
+  }
+}
+/* רקע עדין למסכי הכניסה, בצבעי הלוגו */
+.auth-bg {
+  background:
+    radial-gradient(ellipse 60% 45% at 85% 0%, hsl(254 70% 90% / 0.55), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 0% 100%, hsl(35 80% 88% / 0.6), transparent 70%),
+    hsl(var(--background));
+}
