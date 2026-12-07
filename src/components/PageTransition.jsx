@@ -1,0 +1,18 @@
+import React from "react";
+import { motion } from "framer-motion";
+import { useLocation } from "react-router-dom";
+
+export default function PageTransition({ children }) {
+  const location = useLocation();
+  return (
+    <motion.div
+      key={location.pathname}
+      initial={{ opacity: 0, x: 30 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -30 }}
+      transition={{ duration: 0.22, ease: "easeInOut" }}
+    >
+      {children}
+    </motion.div>
+  );
+}
