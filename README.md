@@ -5,11 +5,10 @@
 > Built end to end by [Hagar Ram](https://www.linkedin.com/in/hagar-ram-262a0722a): product definition, UX, prioritization logic, and implementation.
 > The interface is in Hebrew (RTL).
 
-<p align="center">
-  <img src="docs/loozit-demo.gif" alt="Loozit demo: adding a task with an AI time estimate, automatic scheduling in the weekly calendar, completing a task, and the insights screen" width="100%" />
-</p>
 
-<p align="center"><sub>Add a task → AI time estimate adjusted to your pace → automatic scheduling around classes → mark as done → insights · <a href="docs/loozit-promo.mp4">Full video (MP4)</a></sub></p>
+
+https://github.com/user-attachments/assets/88b77f89-fe7a-4fa1-88f8-f3f300e63d05
+
 
 ---
 
