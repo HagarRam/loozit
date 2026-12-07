@@ -42,20 +42,56 @@ function NowLine({ startHour, endHour }) {
   );
 }
 
-function BlockText({ text, className }) {
+function BlockText({ text, className, lines = 3 }) {
   if (!text) return null;
-  const chunks = [];
-  for (let i = 0; i < text.length; i += 6) chunks.push(text.slice(i, i + 6));
   return (
-    <div className={className}>
-      {chunks.map((chunk, i) => <div key={i}>{chunk}</div>)}
+    <div className={className}
+      style={{ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" }}>
+      {text}
     </div>
   );
 }
 
-function TaskBlock({ block, catById, onDragStart, dragging, onClick, startHour }) {
+// Lays out blocks that overlap in time side by side instead of on top of each other.
+// Uses the block's drawn height (including the minimum height), so short blocks don't cover their neighbours.
+function layoutLanes(blocks, minHeightPx) {
+  const minMinutes = (minHeightPx / HOUR_PX) * 60;
+  const items = blocks
+    .map((b, idx) => ({ b, idx, s: b.startMin, e: Math.max(b.endMin, b.startMin + minMinutes) }))
+    .sort((a, b) => a.s - b.s || b.e - a.e);
+  const result = new Array(blocks.length);
+  let cluster = [];
+  let clusterEnd = -1;
+  const flush = () => {
+    const laneEnds = [];
+    for (const it of cluster) {
+      let lane = laneEnds.findIndex((end) => end <= it.s);
+      if (lane === -1) { lane = laneEnds.length; laneEnds.push(it.e); } else laneEnds[lane] = it.e;
+      it.lane = lane;
+    }
+    for (const it of cluster) result[it.idx] = { lane: it.lane, lanes: laneEnds.length };
+    cluster = [];
+  };
+  for (const it of items) {
+    if (cluster.length && it.s >= clusterEnd) { flush(); clusterEnd = -1; }
+    cluster.push(it);
+    clusterEnd = Math.max(clusterEnd, it.e);
+  }
+  if (cluster.length) flush();
+  return result;
+}
+
+const laneStyle = ({ lane, lanes } = { lane: 0, lanes: 1 }, gap = 2) => ({
+  right: `calc(${(lane / lanes) * 100}% + ${gap}px)`,
+  width: `calc(${100 / lanes}% - ${gap * 2}px)`,
+});
+
+const WEEK_MIN_PX = 22;
+
+function TaskBlock({ block, catById, onDragStart, dragging, onClick, startHour, lane }) {
   const top = ((block.startMin - startHour * 60) / 60) * HOUR_PX;
-  const height = Math.max(18, ((block.endMin - block.startMin) / 60) * HOUR_PX - 1);
+  const height = Math.max(WEEK_MIN_PX, ((block.endMin - block.startMin) / 60) * HOUR_PX - 1);
+  const lines = Math.max(1, Math.floor((height - (height >= 44 ? 16 : 4)) / 13));
   const cat = block.type === "task" ? catById[block.task?.category_id] : null;
 
   let c;
@@ -66,11 +102,11 @@ function TaskBlock({ block, catById, onDragStart, dragging, onClick, startHour }
   if (block.type === "constraint" || block.type === "timetable") {
     return (
       <div onClick={() => onClick(block)}
-        className={`absolute right-0.5 left-0.5 ${c.bg} ${c.border} border rounded overflow-hidden cursor-pointer`}
-        style={{ top, height }}>
+        className={`absolute ${c.bg} ${c.border} border rounded overflow-hidden cursor-pointer`}
+        style={{ top, height, ...laneStyle(lane) }}>
         <div className="px-1 pt-0.5">
-          <BlockText text={block.constraint?.name} className={`text-[7px] font-bold leading-tight ${c.text}`} />
-          {height >= 30 && <div className={`text-[6px] opacity-60 ${c.text}`}>{minToTime(block.startMin)}–{minToTime(block.endMin)}</div>}
+          <BlockText text={block.constraint?.name} lines={lines} className={`text-[11px] font-bold leading-[13px] ${c.text}`} />
+          {height >= 44 && <div className={`text-[10px] opacity-75 ${c.text}`} dir="ltr" style={{ textAlign: "right" }}>{minToTime(block.startMin)}–{minToTime(block.endMin)}</div>}
         </div>
       </div>
     );
@@ -79,11 +115,11 @@ function TaskBlock({ block, catById, onDragStart, dragging, onClick, startHour }
   const label = block.task?.title || "";
   return (
     <div draggable onDragStart={(e) => onDragStart(e, block)} onClick={() => onClick(block)}
-      className={`absolute right-0.5 left-0.5 ${c.bg} ${c.border} border rounded overflow-hidden cursor-pointer shadow-sm transition-opacity hover:opacity-90 active:opacity-60 ${dragging ? "opacity-40" : ""}`}
-      style={{ top, height }}>
+      className={`absolute ${c.bg} ${c.border} border rounded overflow-hidden cursor-pointer shadow-sm transition-opacity hover:opacity-90 active:opacity-60 ${dragging ? "opacity-40" : ""}`}
+      style={{ top, height, ...laneStyle(lane) }}>
       <div className="px-1 pt-0.5">
-        <BlockText text={label} className={`text-[7px] font-bold leading-tight ${c.text}`} />
-        {height >= 30 && <div className={`text-[6px] opacity-60 ${c.text}`}>{minToTime(block.startMin)}–{minToTime(block.endMin)}</div>}
+        <BlockText text={label} lines={lines} className={`text-[11px] font-bold leading-[13px] ${c.text}`} />
+        {height >= 44 && <div className={`text-[10px] opacity-75 ${c.text}`} dir="ltr" style={{ textAlign: "right" }}>{minToTime(block.startMin)}–{minToTime(block.endMin)}</div>}
       </div>
     </div>
   );
@@ -103,11 +139,11 @@ function DayColumn({ date, blocks, catById, isToday, onDrop, onDragOver, onDragS
       {Array.from({ length: totalHours }).map((_, i) => (
         <div key={i} className="absolute w-full border-t border-border/50" style={{ top: i * HOUR_PX }} />
       ))}
-      {blocks.map((b, i) => (
-        <TaskBlock key={i} block={b} catById={catById} onDragStart={onDragStart}
+      {(() => { const lanes = layoutLanes(blocks, WEEK_MIN_PX); return blocks.map((b, i) => (
+        <TaskBlock key={i} block={b} lane={lanes[i]} catById={catById} onDragStart={onDragStart}
           dragging={b.type === "task" && b.task?.id === draggingId}
           onClick={onBlockClick} startHour={startHour} />
-      ))}
+      )); })()}
       {isGhostDate && (
         <div className="absolute right-0.5 left-0.5 bg-primary/30 border border-primary/60 border-dashed rounded pointer-events-none z-10"
           style={{ top: ghostTop, height: ghostHeight }} />
@@ -130,7 +166,7 @@ function DailyView({ date, blocks, catById, onDrop, onDragOver, onDragStart, dra
       <div className="w-10 shrink-0 border-r border-border/50">
         <div className="relative" style={{ height: totalHours * HOUR_PX }}>
           {Array.from({ length: totalHours }).map((_, i) => (
-            <div key={i} className="absolute text-[9px] text-muted-foreground w-full text-center leading-none" style={{ top: i * HOUR_PX - 4 }}>
+            <div key={i} className="absolute text-[11px] text-muted-foreground w-full text-center leading-none" style={{ top: i * HOUR_PX - 4 }}>
               {String(startHour + i).padStart(2,"0")}:00
             </div>
           ))}
@@ -141,9 +177,9 @@ function DailyView({ date, blocks, catById, onDrop, onDragOver, onDragStart, dra
         {Array.from({ length: totalHours }).map((_, i) => (
           <div key={i} className="absolute w-full border-t border-dashed border-border/30" style={{ top: i * HOUR_PX }} />
         ))}
-        {blocks.map((b, i) => {
+        {(() => { const lanes = layoutLanes(blocks, 26); return blocks.map((b, i) => {
           const top = ((b.startMin - startHour * 60) / 60) * HOUR_PX;
-          const height = Math.max(24, ((b.endMin - b.startMin) / 60) * HOUR_PX - 1);
+          const height = Math.max(26, ((b.endMin - b.startMin) / 60) * HOUR_PX - 1);
           const cat = b.type === "task" ? catById[b.task?.category_id] : null;
           let c;
           if (b.type === "timetable") c = getColor(b.constraint?.color || "blue");
@@ -154,13 +190,13 @@ function DailyView({ date, blocks, catById, onDrop, onDragOver, onDragStart, dra
             <div key={i} draggable={b.type === "task"}
               onDragStart={(e) => b.type === "task" && onDragStart(e, b)}
               onClick={() => onBlockClick(b)}
-              className={`absolute right-1 left-1 ${c.bg} ${c.border} border rounded-lg px-1.5 py-1 overflow-hidden cursor-pointer hover:opacity-80 shadow-sm ${b.type === "task" && b.task?.id === draggingId ? "opacity-40" : ""}`}
-              style={{ top, height }}>
-              <BlockText text={label} className={`text-[8px] font-bold leading-tight ${c.text}`} />
-              {height >= 36 && <div className={`text-[7px] opacity-60 ${c.text} mt-0.5`}>{minToTime(b.startMin)} – {minToTime(b.endMin)}</div>}
+              className={`absolute ${c.bg} ${c.border} border rounded-lg px-2 py-1 overflow-hidden cursor-pointer hover:opacity-80 shadow-sm ${b.type === "task" && b.task?.id === draggingId ? "opacity-40" : ""}`}
+              style={{ top, height, ...laneStyle(lanes[i], 4) }}>
+              <BlockText text={label} lines={height >= 44 ? 2 : 1} className={`text-[13px] font-bold leading-[16px] ${c.text}`} />
+              {height >= 40 && <div className={`text-[11px] opacity-75 ${c.text} mt-0.5`} dir="ltr" style={{ textAlign: "right" }}>{minToTime(b.startMin)} – {minToTime(b.endMin)}</div>}
             </div>
           );
-        })}
+        }); })()}
         {isGhostDate && (
           <div className="absolute right-1 left-1 bg-primary/30 border border-primary/60 border-dashed rounded-lg pointer-events-none z-10"
             style={{ top: ghostTop, height: ghostHeight }} />
@@ -690,10 +726,10 @@ export default function CalendarPage() {
           }}>
         {view === "week" ? (
           <div className="flex" dir="rtl">
-            <div className="w-9 shrink-0 pt-6 border-l border-border/50">
+            <div className="w-9 shrink-0 pt-9 border-l border-border/50">
               <div className="relative" style={{ height: (endHour - startHour) * HOUR_PX }}>
                 {Array.from({ length: endHour - startHour }).map((_, i) => (
-                  <div key={i} className="absolute text-[9px] text-muted-foreground w-full text-center leading-none" style={{ top: i * HOUR_PX - 4 }}>
+                  <div key={i} className="absolute text-[11px] text-muted-foreground w-full text-center leading-none" style={{ top: i * HOUR_PX - 4 }}>
                     {String(startHour + i).padStart(2,"0")}
                   </div>
                 ))}
@@ -708,16 +744,16 @@ export default function CalendarPage() {
                 const blockedReason = isBlocked ? (settings?.blocked_days || []).find(b => b.date === dateStr)?.reason : null;
                 return (
                   <div key={date.toISOString()} style={{ flex: 1, minWidth: 0, overflow: "hidden", position: "relative" }}>
-                    <div className={`text-center py-0.5 border-b border-border ${isToday ? "bg-primary/10" : isBlocked ? "bg-stone-300/40" : ""}`}>
-                      <div className={`text-[10px] font-bold ${isToday ? "text-primary" : isBlocked ? "text-stone-400" : "text-foreground"}`}>{hebrewDays[dow]}</div>
-                      <div className={`text-[8px] ${isToday ? "text-primary" : "text-muted-foreground"}`}>{format(date, "d/M")}</div>
-                      {isBlocked && <div className="text-[7px] text-stone-400">🚫</div>}
+                    <div className={`text-center h-9 flex flex-col justify-center border-b border-border ${isToday ? "bg-primary/10" : isBlocked ? "bg-stone-300/40" : ""}`}>
+                      <div className={`text-[12px] font-bold ${isToday ? "text-primary" : isBlocked ? "text-stone-400" : "text-foreground"}`}>{hebrewDays[dow]}</div>
+                      <div className={`text-[11px] ${isToday ? "text-primary" : "text-muted-foreground"}`}>{format(date, "d/M")}</div>
+                      {isBlocked && <div className="text-[9px] text-stone-400 leading-none">🚫</div>}
                     </div>
                     {isBlocked && (
-                      <div className="absolute inset-0 top-[26px] pointer-events-none z-10"
+                      <div className="absolute inset-0 top-9 pointer-events-none z-10"
                         style={{ background: "repeating-linear-gradient(135deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 4px, transparent 4px, transparent 12px)" }}>
                         <div className="absolute inset-x-0 top-2 flex items-center justify-center">
-                          <span style={{ fontSize: "7px", color: "#a8a29e", writingMode: "vertical-rl", transform: "rotate(180deg)", lineHeight: 1.2 }}>
+                          <span style={{ fontSize: "11px", color: "#a8a29e", writingMode: "vertical-rl", transform: "rotate(180deg)", lineHeight: 1.2 }}>
                             {blockedReason || "חסום"}
                           </span>
                         </div>
